@@ -1,0 +1,97 @@
+<div id="WeeklyLeaderboardConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="wlbForm">
+                <h2>Weekly Leaderboard</h2>
+                <p>Ranks users by real watch time this week (pauses, buffering and skipped parts are not counted). Everyone sees the top 5 and their own place from the trophy button in the header.</p>
+
+                <div class="selectContainer">
+                    <label class="selectLabel" for="wlbWeekStart">Week starts on</label>
+                    <select is="emby-select" id="wlbWeekStart">
+                        <option value="1">Monday</option>
+                        <option value="2">Tuesday</option>
+                        <option value="3">Wednesday</option>
+                        <option value="4">Thursday</option>
+                        <option value="5">Friday</option>
+                        <option value="6">Saturday</option>
+                        <option value="0">Sunday</option>
+                    </select>
+                    <div class="fieldDescription">The board resets at midnight, server time. Changing this starts a new week right away.</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label>
+                        <input is="emby-checkbox" type="checkbox" id="wlbShowLive" />
+                        <span>Show who is watching right now</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">A green dot and a "watching now" count. Titles are never shown.</div>
+                </div>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="wlbDailyCap" min="0" max="24" step="0.5" label="Daily cap (hours)" />
+                    <div class="fieldDescription">Most hours one user can earn per day, to stop overnight autoplay from inflating totals. 0 = no cap.</div>
+                </div>
+
+                <h3>Hide these users from the leaderboard</h3>
+                <div id="wlbUsers"></div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pluginId = 'f149ca19-451c-4821-aaa7-aa3be8588bdd';
+            var page = document.querySelector('#WeeklyLeaderboardConfigPage');
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                Promise.all([ApiClient.getPluginConfiguration(pluginId), ApiClient.getUsers()]).then(function (r) {
+                    var config = r[0], users = r[1];
+                    var hidden = (config.ExcludedUserIds || '').split(',');
+                    page.querySelector('#wlbWeekStart').value = String(config.WeekStartDay);
+                    page.querySelector('#wlbShowLive').checked = !!config.ShowLive;
+                    page.querySelector('#wlbDailyCap').value = config.DailyCapHours || 0;
+                    var box = page.querySelector('#wlbUsers');
+                    box.textContent = '';
+                    users.forEach(function (u) {
+                        var wrap = document.createElement('div');
+                        wrap.className = 'checkboxContainer';
+                        var label = document.createElement('label');
+                        var input = document.createElement('input');
+                        input.type = 'checkbox';
+                        input.setAttribute('is', 'emby-checkbox');
+                        input.className = 'wlbHide';
+                        input.value = u.Id.replace(/-/g, '');
+                        input.checked = hidden.indexOf(input.value) !== -1;
+                        var span = document.createElement('span');
+                        span.textContent = u.Name;
+                        label.appendChild(input);
+                        label.appendChild(span);
+                        wrap.appendChild(label);
+                        box.appendChild(wrap);
+                    });
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            page.querySelector('#wlbForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    config.WeekStartDay = parseInt(page.querySelector('#wlbWeekStart').value, 10);
+                    config.ShowLive = page.querySelector('#wlbShowLive').checked;
+                    config.DailyCapHours = Math.max(0, parseFloat(page.querySelector('#wlbDailyCap').value) || 0);
+                    config.ExcludedUserIds = [].slice.call(page.querySelectorAll('.wlbHide'))
+                        .filter(function (c) { return c.checked; })
+                        .map(function (c) { return c.value; })
+                        .join(',');
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(Dashboard.processPluginConfigurationUpdateResult);
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>

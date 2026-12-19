@@ -1,0 +1,12 @@
+[
+    {
+        "guid": "f149ca19-451c-4821-aaa7-aa3be8588bdd",
+        "name": "Weekly Leaderboard",
+        "description": "Adds a trophy button to the web client header that opens a weekly leaderboard: the top 5 users by real watch time, your own place and the gap to the next rank, a live indicator and a reset countdown. Pauses, buffering and skipped parts are not counted.",
+        "overview": "Ranks users by real watch time this week.",
+        "owner": "pr1megitty",
+        "category": "General",
+        "imageUrl": "",
+        "versions": []
+    }
+]
