@@ -50,7 +50,11 @@
     function addStyles() {
         if (document.getElementById('wlb-style')) { return; }
         var css = [
-            '.wlb-btn{position:relative}',
+            '.wlb-btn{position:relative;color:inherit}',
+            '.wlb-tray{display:flex;align-items:center}',
+            '.MuiToolbar-root .wlb-btn{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;width:48px!important;height:48px!important;padding:0!important;margin:0!important;border:0;border-radius:50%;background:transparent;cursor:pointer}',
+            '.MuiToolbar-root .wlb-btn:hover{background:rgba(255,255,255,.08)}',
+            '.MuiToolbar-root .wlb-btn.wlb-open{background:rgba(227,184,92,.18)}',
             '.wlb-btn.wlb-open{color:#E3B85C;background:rgba(227,184,92,.18)}',
             '.osdHeader .wlb-btn{display:none!important}',
             '.wlb-ico{display:inline-flex;align-items:center;justify-content:center;line-height:0}',
@@ -407,15 +411,47 @@
         return b;
     }
 
+    // Jellyfin 12's default layout hides the legacy header behind an inline display:none wrapper.
+    function hiddenByInlineStyle(node) {
+        for (var n = node; n && n !== document.body; n = n.parentElement) {
+            if (n.style && n.style.display === 'none') { return true; }
+        }
+        return false;
+    }
+
+    // Same container Jellyfin Enhanced uses: the legacy .headerRight when it is on screen,
+    // otherwise the button tray of the new toolbar, just left of the user menu.
+    function findTray() {
+        var legacy = document.querySelector('.skinHeader:not(.osdHeader) .headerRight');
+        if (legacy && !hiddenByInlineStyle(legacy) && legacy.offsetParent !== null) { return legacy; }
+
+        var userButton = document.querySelector('[aria-controls="app-user-menu"]');
+        var toolbar = (userButton && userButton.closest('.MuiToolbar-root')) || document.querySelector('.MuiAppBar-root .MuiToolbar-root');
+        if (!toolbar) { return null; }
+        var userBox = userButton;
+        while (userBox && userBox.parentElement !== toolbar) { userBox = userBox.parentElement; }
+        var tray = userBox && userBox.previousElementSibling;
+        if (tray && !tray.matches('button, a, [role="button"]')) { return tray; }
+
+        var own = toolbar.querySelector(':scope > .wlb-tray');
+        if (!own) {
+            own = el('div', 'wlb-tray');
+            toolbar.insertBefore(own, userBox || null);
+        }
+        return own;
+    }
+
     function ensureButton() {
-        var right = document.querySelector('.skinHeader:not(.osdHeader) .headerRight');
         var existing = document.getElementById('wlb-btn');
         if (!userId()) {
             if (existing && existing.parentNode) { existing.parentNode.removeChild(existing); }
             close();
             return;
         }
-        if (!right || (existing && right.contains(existing))) { return; }
+        // Once placed, leave it: other plugins (Jellyfin Enhanced's More menu) may move header buttons.
+        if (existing && document.body.contains(existing) && !hiddenByInlineStyle(existing)) { return; }
+        var right = findTray();
+        if (!right) { return; }
         addStyles();
         btn = existing || makeButton();
         right.insertBefore(btn, right.firstChild);
