@@ -50,7 +50,7 @@
     function addStyles() {
         if (document.getElementById('wlb-style')) { return; }
         var css = [
-            '.wlb-btn{position:relative;color:inherit}',
+            '.wlb-btn{position:relative;color:inherit;overflow:visible!important;contain:none!important}',
             '.wlb-tray{display:flex;align-items:center}',
             '.MuiToolbar-root .wlb-btn{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;width:48px!important;height:48px!important;padding:0!important;margin:0!important;border:0;border-radius:50%;background:transparent;cursor:pointer}',
             '.MuiToolbar-root .wlb-btn:hover{background:rgba(255,255,255,.08)}',
@@ -58,7 +58,7 @@
             '.wlb-btn.wlb-open{color:#E3B85C;background:rgba(227,184,92,.18)}',
             '.osdHeader .wlb-btn{display:none!important}',
             '.wlb-ico{display:inline-flex;align-items:center;justify-content:center;line-height:0}',
-            '.wlb-badge{position:absolute;right:-2px;bottom:0;font-size:10px;font-weight:800;line-height:1;padding:3px 5px;border-radius:8px;background:#E3B85C;color:#2a0a10;pointer-events:none;font-family:inherit}',
+            '.wlb-badge{position:absolute;right:0;bottom:2px;z-index:1;white-space:nowrap;font-size:10px;font-weight:800;line-height:1;padding:3px 5px;border-radius:8px;background:#E3B85C;color:#2a0a10;pointer-events:none;font-family:inherit}',
             '.wlb-badge:empty{display:none}',
             '@keyframes wlbPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}',
             '.wlb-badge.wlb-pulse{animation:wlbPop .8s ease-out 2}',
