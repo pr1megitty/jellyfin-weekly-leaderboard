@@ -64,6 +64,7 @@ jobs:
           }
           m = json.load(open("manifest.json"))
           p = m[0]
+          p["imageUrl"] = f"https://raw.githubusercontent.com/{repo}/main/logo.png"
           p["versions"] = [v for v in p["versions"] if v["version"] != ver]
           p["versions"].insert(0, entry)
           json.dump(m, open("manifest.json", "w"), indent=4)

@@ -6,7 +6,7 @@
         "overview": "Ranks users by real watch time this week.",
         "owner": "pr1megitty",
         "category": "General",
-        "imageUrl": "",
+        "imageUrl": "https://raw.githubusercontent.com/pr1megitty/jellyfin-weekly-leaderboard/main/logo.png",
         "versions": [
             {
                 "version": "1.0.2.0",
