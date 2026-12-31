@@ -32,8 +32,13 @@
                     <div class="fieldDescription">Most hours one user can earn per day, to stop overnight autoplay from inflating totals. 0 = no cap.</div>
                 </div>
 
-                <h3>Hide these users from the leaderboard</h3>
+                <h3>Leave these users out of the ranking</h3>
+                <div class="fieldDescription">They get no place on the board, but can still open it.</div>
                 <div id="wlbUsers"></div>
+
+                <h3>Hide the leaderboard from these users</h3>
+                <div class="fieldDescription">They don't see the trophy button or the board. Others still see them ranked, unless they are also ticked above.</div>
+                <div id="wlbBlockedUsers"></div>
 
                 <div>
                     <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
@@ -46,33 +51,43 @@
             var pluginId = 'f149ca19-451c-4821-aaa7-aa3be8588bdd';
             var page = document.querySelector('#WeeklyLeaderboardConfigPage');
 
+            function fillUsers(box, users, ids) {
+                var ticked = (ids || '').split(',');
+                box.textContent = '';
+                users.forEach(function (u) {
+                    var wrap = document.createElement('div');
+                    wrap.className = 'checkboxContainer';
+                    var label = document.createElement('label');
+                    var input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.setAttribute('is', 'emby-checkbox');
+                    input.value = u.Id.replace(/-/g, '');
+                    input.checked = ticked.indexOf(input.value) !== -1;
+                    var span = document.createElement('span');
+                    span.textContent = u.Name;
+                    label.appendChild(input);
+                    label.appendChild(span);
+                    wrap.appendChild(label);
+                    box.appendChild(wrap);
+                });
+            }
+
+            function tickedIds(box) {
+                return [].slice.call(box.querySelectorAll('input'))
+                    .filter(function (c) { return c.checked; })
+                    .map(function (c) { return c.value; })
+                    .join(',');
+            }
+
             page.addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
                 Promise.all([ApiClient.getPluginConfiguration(pluginId), ApiClient.getUsers()]).then(function (r) {
                     var config = r[0], users = r[1];
-                    var hidden = (config.ExcludedUserIds || '').split(',');
                     page.querySelector('#wlbWeekStart').value = String(config.WeekStartDay);
                     page.querySelector('#wlbShowLive').checked = !!config.ShowLive;
                     page.querySelector('#wlbDailyCap').value = config.DailyCapHours || 0;
-                    var box = page.querySelector('#wlbUsers');
-                    box.textContent = '';
-                    users.forEach(function (u) {
-                        var wrap = document.createElement('div');
-                        wrap.className = 'checkboxContainer';
-                        var label = document.createElement('label');
-                        var input = document.createElement('input');
-                        input.type = 'checkbox';
-                        input.setAttribute('is', 'emby-checkbox');
-                        input.className = 'wlbHide';
-                        input.value = u.Id.replace(/-/g, '');
-                        input.checked = hidden.indexOf(input.value) !== -1;
-                        var span = document.createElement('span');
-                        span.textContent = u.Name;
-                        label.appendChild(input);
-                        label.appendChild(span);
-                        wrap.appendChild(label);
-                        box.appendChild(wrap);
-                    });
+                    fillUsers(page.querySelector('#wlbUsers'), users, config.ExcludedUserIds);
+                    fillUsers(page.querySelector('#wlbBlockedUsers'), users, config.BlockedUserIds);
                     Dashboard.hideLoadingMsg();
                 });
             });
@@ -84,10 +99,8 @@
                     config.WeekStartDay = parseInt(page.querySelector('#wlbWeekStart').value, 10);
                     config.ShowLive = page.querySelector('#wlbShowLive').checked;
                     config.DailyCapHours = Math.max(0, parseFloat(page.querySelector('#wlbDailyCap').value) || 0);
-                    config.ExcludedUserIds = [].slice.call(page.querySelectorAll('.wlbHide'))
-                        .filter(function (c) { return c.checked; })
-                        .map(function (c) { return c.value; })
-                        .join(',');
+                    config.ExcludedUserIds = tickedIds(page.querySelector('#wlbUsers'));
+                    config.BlockedUserIds = tickedIds(page.querySelector('#wlbBlockedUsers'));
                     ApiClient.updatePluginConfiguration(pluginId, config).then(Dashboard.processPluginConfigurationUpdateResult);
                 });
                 return false;

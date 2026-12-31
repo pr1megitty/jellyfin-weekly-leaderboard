@@ -34,6 +34,11 @@ public class LeaderboardController : ControllerBase
         }
 
         PluginConfiguration config = Plugin.Instance!.Configuration;
+        if (config.BlockedIds().Contains(me.Id))
+        {
+            return Content(JsonSerializer.Serialize(new { blocked = true }, Json), "application/json");
+        }
+
         HashSet<Guid> excluded = config.ExcludedIds();
         Snapshot snap = _tracker.GetSnapshot();
 

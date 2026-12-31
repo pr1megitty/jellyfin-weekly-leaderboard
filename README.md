@@ -44,7 +44,8 @@ The board resets every week at midnight, server time, on the day you choose.
 - **Week starts on** (default Monday)
 - **Show who is watching right now** (green dot and count; titles are never shown)
 - **Daily cap** in hours, to stop overnight autoplay from inflating totals (default: no cap)
-- **Hidden users**, for admin, test or shared accounts
+- **Leave users out of the ranking**, for admin, test or shared accounts
+- **Hide the leaderboard from chosen users**: they get no trophy button and no board, but are still ranked
 
 ## Where it shows
 

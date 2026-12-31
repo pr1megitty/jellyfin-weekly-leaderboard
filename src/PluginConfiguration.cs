@@ -16,10 +16,17 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Comma-separated user ids hidden from the leaderboard.</summary>
     public string ExcludedUserIds { get; set; } = string.Empty;
 
-    public HashSet<Guid> ExcludedIds()
+    /// <summary>Comma-separated user ids who cannot open the leaderboard. They are still ranked.</summary>
+    public string BlockedUserIds { get; set; } = string.Empty;
+
+    public HashSet<Guid> ExcludedIds() => ParseIds(ExcludedUserIds);
+
+    public HashSet<Guid> BlockedIds() => ParseIds(BlockedUserIds);
+
+    private static HashSet<Guid> ParseIds(string list)
     {
         HashSet<Guid> ids = new();
-        foreach (string part in ExcludedUserIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (string part in list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             if (Guid.TryParse(part, out Guid id))
             {

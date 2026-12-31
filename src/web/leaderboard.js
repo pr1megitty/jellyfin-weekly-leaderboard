@@ -10,9 +10,9 @@
     var MEDALS = { 1: ['#E3B85C', 72, 62, '#3a2a0a'], 2: ['#C9CED6', 58, 44, '#23262b'], 3: ['#CD8B5A', 58, 32, '#2e1a0e'] };
     var GRADS = ['#f59e0b,#b45309', '#60a5fa,#1e3a8a', '#f472b6,#9d174d', '#34d399,#065f46', '#a78bfa,#4c1d95', '#f87171,#7f1d1d', '#2dd4bf,#134e4a'];
 
-    var data = null, fetchedAt = 0, clockOffset = 0;
+    var data = null, dataUser = null, fetchedAt = 0, clockOffset = 0;
     var btn = null, panel = null, backdrop = null, tickers = [];
-    var tickTimer = null, pollTimer = null, badgeTimer = null;
+    var tickTimer = null, pollTimer = null, badgeTimer = null, retryTimer = null;
 
     function client() { return window.ApiClient; }
     function userId() {
@@ -126,15 +126,18 @@
 
     function fetchBoard() {
         var c = client();
-        if (!c || !userId()) { return; }
+        var user = userId();
+        if (!c || !user) { return; }
         c.getJSON(c.getUrl('WeeklyLeaderboard')).then(function (d) {
+            if (user !== userId()) { return; } // signed in as someone else meanwhile
             data = d;
+            if (d.blocked) { ensureButton(); return; }
             fetchedAt = Date.now();
             clockOffset = d.now - Date.now();
             updateBadge();
             if (panel) { render(); }
         }, function () {
-            if (panel && !data) { showMessage('The leaderboard could not be loaded. Try again in a moment.'); }
+            if (!data) { clearTimeout(retryTimer); retryTimer = setTimeout(fetchBoard, 10000); }
         });
     }
 
@@ -443,7 +446,13 @@
 
     function ensureButton() {
         var existing = document.getElementById('wlb-btn');
-        if (!userId()) {
+        if (userId() !== dataUser) {
+            dataUser = userId();
+            data = null;
+            fetchBoard();
+        }
+        // No trophy until the server says this user may see the board, so it never flashes for hidden users.
+        if (!data || data.blocked) {
             if (existing && existing.parentNode) { existing.parentNode.removeChild(existing); }
             close();
             return;
@@ -456,7 +465,6 @@
         btn = existing || makeButton();
         right.insertBefore(btn, right.firstChild);
         updateBadge();
-        if (!data) { fetchBoard(); }
     }
 
     function start() {
